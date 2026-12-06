@@ -198,6 +198,12 @@ export const en = {
   "settings.appearance.transparency.description":
     "Let desktop colors show through supported surfaces.",
   "settings.appearance.transparency.label": "Window transparency",
+  "settings.appearance.thinking.title": "Show thinking",
+  "settings.appearance.thinking.description":
+    "Show each reply's reasoning as a row you can open above it.",
+  "settings.appearance.thinking.label": "Show thinking",
+  "timeline.thinking": "Thinking",
+  "timeline.thinkingCopy": "Copy thinking",
   "settings.appearance.preset.default": "The pi-gui palette.",
   "settings.appearance.preset.catppuccin": "Soft pastel Latte and Mocha variants.",
   "settings.appearance.preset.tokyo-night": "A cool editor palette with a bright Day variant.",

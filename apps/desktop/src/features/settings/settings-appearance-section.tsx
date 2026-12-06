@@ -13,6 +13,8 @@ interface SettingsAppearanceSectionProps {
   readonly onSetThemePresetId: (presetId: ThemePresetId) => void;
   readonly enableTransparency: boolean;
   readonly onSetEnableTransparency: (enabled: boolean) => void;
+  readonly showThinking: boolean;
+  readonly onSetShowThinking: (enabled: boolean) => void;
 }
 
 /** Preset copy lives in the message catalogs, so the picker reads in the chosen language. */
@@ -34,6 +36,8 @@ export function SettingsAppearanceSection({
   onSetThemePresetId,
   enableTransparency,
   onSetEnableTransparency,
+  showThinking,
+  onSetShowThinking,
 }: SettingsAppearanceSectionProps) {
   const { t, preference, setPreference } = useI18n();
   const { variant } = useActiveTheme();
@@ -121,6 +125,16 @@ export function SettingsAppearanceSection({
             checked={enableTransparency}
             label={t("settings.appearance.transparency.label")}
             onChange={onSetEnableTransparency}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={t("settings.appearance.thinking.title")}
+          description={t("settings.appearance.thinking.description")}
+        >
+          <SettingsSwitch
+            checked={showThinking}
+            label={t("settings.appearance.thinking.label")}
+            onChange={onSetShowThinking}
           />
         </SettingsRow>
       </SettingsGroup>

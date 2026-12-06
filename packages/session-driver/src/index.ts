@@ -1,5 +1,6 @@
 export type {
   AssistantDeltaEvent,
+  AssistantThinkingDeltaEvent,
   AssistantMessageEndedEvent,
   AssistantMessagePersistedEvent,
   TranscriptItemAppendedEvent,
@@ -84,6 +85,7 @@ export type {
   SessionTranscriptMessage,
   SessionTranscriptPin,
   SessionTranscriptRole,
+  SessionTranscriptThinking,
   SessionTranscriptToolCall,
 } from "./transcript.js";
 

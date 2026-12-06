@@ -53,6 +53,8 @@ export interface PersistedUiState {
   readonly collapsedWorkspaceIds?: readonly string[];
   readonly allowMultiple?: boolean;
   readonly enableTransparency?: boolean;
+  /** Off hides the timeline's reasoning rows; the transcript keeps them. */
+  readonly showThinking?: boolean;
   readonly themeMode?: ThemeMode;
   readonly themePresetId?: ThemePresetId;
   readonly orchestrationChildren?: readonly OrchestrationChildThread[];
@@ -131,6 +133,7 @@ export function decodePersistedUiState(parsed: unknown): LegacyPersistedUiState 
       typeof candidate.allowMultiple === "boolean" ? candidate.allowMultiple : undefined,
     enableTransparency:
       typeof candidate.enableTransparency === "boolean" ? candidate.enableTransparency : undefined,
+    showThinking: typeof candidate.showThinking === "boolean" ? candidate.showThinking : undefined,
     themeMode: toThemeMode(candidate.themeMode),
     themePresetId: toThemePresetId(candidate.themePresetId),
     orchestrationChildren: toPersistedOrchestrationChildren(candidate.orchestrationChildren),
@@ -225,6 +228,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
       "collapsedWorkspaceIds",
       "allowMultiple",
       "enableTransparency",
+      "showThinking",
       "themeMode",
       "themePresetId",
       "orchestrationChildren",
@@ -276,7 +280,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
     "collapsedWorkspaceIds",
   ])
     optional(root, key, strings);
-  for (const key of ["sidebarCollapsed", "allowMultiple", "enableTransparency"])
+  for (const key of ["sidebarCollapsed", "allowMultiple", "enableTransparency", "showThinking"])
     optional(root, key, boolean);
   optional(root, "activeView", (v) => toAppView(v) !== undefined);
   optional(root, "threadGrouping", isThreadGrouping);

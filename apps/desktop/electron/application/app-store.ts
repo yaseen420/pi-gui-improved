@@ -77,6 +77,7 @@ import {
 import {
   applyTimelineEvent,
   appendAssistantDelta,
+  appendThinkingDelta,
   clearActiveAssistantMessage,
   timelineFromDriverTranscript,
 } from "../conversation/app-store-timeline";
@@ -1400,6 +1401,21 @@ export class DesktopAppStore {
     return this.emit();
   }
 
+  async setShowThinking(showThinking: boolean): Promise<DesktopAppState> {
+    await this.initialize();
+    if (this.state.showThinking === showThinking) {
+      return structuredClone(this.state);
+    }
+    this.state = {
+      ...this.state,
+      showThinking,
+      lastError: undefined,
+      revision: this.state.revision + 1,
+    };
+    await this.persistUiState();
+    return this.emit();
+  }
+
   async setWorkspaceCollapsed(workspaceId: string, collapsed: boolean): Promise<DesktopAppState> {
     await this.initialize();
     const collapsedWorkspaceIds = new Set(this.state.collapsedWorkspaceIds);
@@ -2281,6 +2297,7 @@ export class DesktopAppStore {
       threadGrouping: persisted.threadGrouping ?? "time",
       collapsedWorkspaceIds: persisted.collapsedWorkspaceIds ?? [],
       enableTransparency: persisted.enableTransparency ?? this.state.enableTransparency,
+      showThinking: persisted.showThinking ?? this.state.showThinking,
       ...this.orchestrationChildrenState(persisted.orchestrationChildren ?? []),
     };
 
@@ -3497,6 +3514,14 @@ export class DesktopAppStore {
             event.text,
           );
           break;
+        case "assistantThinkingDelta":
+          appendThinkingDelta(
+            this.sessionState.transcriptCache,
+            this.sessionState.activeThinkingBySession,
+            event.sessionRef,
+            event.text,
+          );
+          break;
         case "sessionOpened":
         case "runCompleted":
           this.updateSessionConfig(event.sessionRef, event.snapshot.config);
@@ -3562,6 +3587,7 @@ export class DesktopAppStore {
         runningSinceBySession: this.sessionState.runningSinceBySession,
         activeAssistantMessageBySession: this.sessionState.activeAssistantMessageBySession,
         pendingAssistantMessageBySession: this.sessionState.pendingAssistantMessageBySession,
+        activeThinkingBySession: this.sessionState.activeThinkingBySession,
         extensionToolLabels: (ref) =>
           extensionToolLabels(this.runtimeByWorkspace.get(ref.workspaceId)),
       });
@@ -4144,6 +4170,7 @@ export class DesktopAppStore {
       collapsedWorkspaceIds:
         this.state.collapsedWorkspaceIds.length > 0 ? this.state.collapsedWorkspaceIds : undefined,
       enableTransparency: this.state.enableTransparency,
+      showThinking: this.state.showThinking,
       orchestrationChildren: orchestration.toPersistedOrchestrationChildren(
         this.state.orchestrationChildren,
       ),

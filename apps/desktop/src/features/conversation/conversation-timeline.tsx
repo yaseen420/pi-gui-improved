@@ -95,10 +95,10 @@ export function ConversationTimeline({
     });
     return markers;
   }, [annotationList]);
-  const [expandedToolCallIds, setExpandedToolCallIds] = useState<Set<string>>(() => new Set());
-  const toggleToolCall = useCallback(
+  const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(() => new Set());
+  const toggleRow = useCallback(
     (id: string) =>
-      setExpandedToolCallIds((current) => {
+      setExpandedRowIds((current) => {
         const next = new Set(current);
         if (next.has(id)) next.delete(id);
         else next.add(id);
@@ -107,10 +107,14 @@ export function ConversationTimeline({
     [],
   );
   useLayoutEffect(() => {
+    // Expandable rows carry their state by row id: a tool's id is its call id, and a reasoning
+    // row's id is stable across a reload, so neither loses its open state as the transcript moves.
     const available = new Set(
-      transcript.filter((item) => item.kind === "tool").map((item) => item.callId),
+      transcript
+        .filter((item) => item.kind === "tool" || item.kind === "thinking")
+        .map((item) => item.id),
     );
-    setExpandedToolCallIds((current) => {
+    setExpandedRowIds((current) => {
       if ([...current].every((id) => available.has(id))) return current;
       return new Set([...current].filter((id) => available.has(id)));
     });
@@ -173,8 +177,8 @@ export function ConversationTimeline({
                     className="timeline__virtual-row"
                     onHeightChange={viewport.measureRow}
                     generation={viewport.layoutGeneration}
-                    expandedToolCallIds={expandedToolCallIds}
-                    onToggleToolCall={toggleToolCall}
+                    expandedRowIds={expandedRowIds}
+                    onToggleRow={toggleRow}
                     onViewFileInDiff={onViewFileInDiff}
                     onOpenTurnChange={onOpenTurnChange}
                     sourceMessageIndex={renderedMessageIndexById.get(item.id)}
@@ -284,8 +288,8 @@ interface MeasuredTimelineItemProps {
   readonly height: number;
   readonly onHeightChange: (id: string, height: number, generation: number) => void;
   readonly generation: number;
-  readonly expandedToolCallIds: ReadonlySet<string>;
-  readonly onToggleToolCall: (callId: string) => void;
+  readonly expandedRowIds: ReadonlySet<string>;
+  readonly onToggleRow: (id: string) => void;
   readonly onViewFileInDiff?: (path: string) => void;
   readonly onOpenTurnChange?: OpenTurnChange;
   readonly sourceMessageIndex?: number;
@@ -305,8 +309,8 @@ function MeasuredTimelineItemBase({
   height,
   onHeightChange,
   generation,
-  expandedToolCallIds,
-  onToggleToolCall,
+  expandedRowIds,
+  onToggleRow,
   onViewFileInDiff,
   onOpenTurnChange,
   sourceMessageIndex,
@@ -353,8 +357,8 @@ function MeasuredTimelineItemBase({
       <div className="timeline__virtual-row-content" ref={rowRef}>
         <TimelineItem
           item={item}
-          expandedToolCallIds={expandedToolCallIds}
-          onToggleToolCall={onToggleToolCall}
+          expandedRowIds={expandedRowIds}
+          onToggleRow={onToggleRow}
           onViewFileInDiff={onViewFileInDiff}
           onOpenTurnChange={onOpenTurnChange}
           sourceMessageIndex={sourceMessageIndex}
@@ -404,6 +408,10 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
       a.metadata === b.metadata
     );
   }
+  if (a.kind === "thinking" && b.kind === "thinking") {
+    // Streaming appends to the text; nothing else about the row changes while it runs.
+    return a.text === b.text;
+  }
   if (a.kind === "activity" && b.kind === "activity") {
     return (
       a.label === b.label && a.detail === b.detail && a.metadata === b.metadata && a.tone === b.tone
@@ -444,8 +452,8 @@ function areMeasuredTimelineItemPropsEqual(
     prev.height === next.height &&
     prev.generation === next.generation &&
     prev.onHeightChange === next.onHeightChange &&
-    prev.expandedToolCallIds === next.expandedToolCallIds &&
-    prev.onToggleToolCall === next.onToggleToolCall &&
+    prev.expandedRowIds === next.expandedRowIds &&
+    prev.onToggleRow === next.onToggleRow &&
     prev.onViewFileInDiff === next.onViewFileInDiff &&
     prev.onOpenTurnChange === next.onOpenTurnChange &&
     prev.sourceMessageIndex === next.sourceMessageIndex &&

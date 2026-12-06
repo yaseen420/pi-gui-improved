@@ -6,6 +6,7 @@ import type {
 import type {
   DisplayTimelineItem,
   TimelineActivity,
+  TimelineThinking,
   TimelineToolCall,
   TimelineSummary,
   TimelineTurnMarker,
@@ -15,6 +16,7 @@ import type { ScheduledTaskOrigin } from "../../../contracts/scheduled-tasks";
 import { parseCrossProjectMessage } from "../../../contracts/thread-message";
 import { extensionToolRowLabel } from "../../../contracts/tool-labels";
 import { useExtensionToolLabel } from "../extensions/extension-tool-labels";
+import { useTranslation } from "../../i18n";
 import { useRunningLabel } from "./hooks/use-running-label";
 import {
   AnnotationMarkers,
@@ -43,8 +45,8 @@ import { extensionToLanguage } from "../../ui/syntax-highlight";
 
 export function TimelineItem({
   item,
-  expandedToolCallIds,
-  onToggleToolCall,
+  expandedRowIds,
+  onToggleRow,
   onViewFileInDiff,
   sourceMessageIndex,
   onForkFromMessage,
@@ -57,8 +59,9 @@ export function TimelineItem({
   onOpenAnnotation,
 }: {
   readonly item: DisplayTimelineItem;
-  readonly expandedToolCallIds?: ReadonlySet<string>;
-  readonly onToggleToolCall?: (callId: string) => void;
+  /** Ids of the expandable rows the user opened: tool calls and reasoning, keyed by row id. */
+  readonly expandedRowIds?: ReadonlySet<string>;
+  readonly onToggleRow?: (id: string) => void;
   readonly onViewFileInDiff?: (path: string) => void;
   readonly sourceMessageIndex?: number;
   readonly onForkFromMessage?: (messageIndex: number, preview?: string) => void;
@@ -96,9 +99,17 @@ export function TimelineItem({
       return (
         <TimelineToolCallItem
           item={item}
-          expanded={expandedToolCallIds?.has(item.callId) ?? false}
-          onToggle={onToggleToolCall}
+          expanded={expandedRowIds?.has(item.callId) ?? false}
+          onToggle={onToggleRow}
           onViewFileInDiff={onViewFileInDiff}
+        />
+      );
+    case "thinking":
+      return (
+        <TimelineThinkingItem
+          item={item}
+          expanded={expandedRowIds?.has(item.id) ?? false}
+          onToggle={onToggleRow}
         />
       );
     case "summary":
@@ -115,6 +126,63 @@ export function TimelineItem({
 function unhandledTimelineItem(item: never): null {
   console.warn("[timeline] unhandled item kind", item);
   return null;
+}
+
+/** One model reasoning block, collapsed by default like a tool row, with the reasoning in its body. */
+function TimelineThinkingItem({
+  item,
+  expanded,
+  onToggle,
+}: {
+  readonly item: TimelineThinking;
+  readonly expanded: boolean;
+  readonly onToggle?: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+
+  const handleCopy = () => {
+    void navigator.clipboard.writeText(item.text).catch((error: unknown) => {
+      console.error("[renderer] navigator.clipboard.writeText failed", error);
+    });
+  };
+
+  return (
+    <article className="timeline-thinking" data-testid="timeline-thinking">
+      <div className="timeline-thinking__header-row">
+        <span className="timeline-thinking__glyph" aria-hidden="true">
+          <SparkIcon />
+        </span>
+        <button
+          className="timeline-thinking__header"
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => onToggle?.(item.id)}
+        >
+          <span
+            className={`timeline-thinking__chevron ${expanded ? "timeline-thinking__chevron--expanded" : ""}`}
+          >
+            <ChevronRightIcon />
+          </span>
+          <span className="timeline-thinking__label">{t("timeline.thinking")}</span>
+        </button>
+      </div>
+      {expanded ? (
+        <div className="timeline-thinking__body">
+          <div className="timeline-thinking__body-actions">
+            <button
+              aria-label={t("timeline.thinkingCopy")}
+              className="icon-button timeline-thinking__copy"
+              type="button"
+              onClick={handleCopy}
+            >
+              <CopyIcon />
+            </button>
+          </div>
+          <MessageMarkdown text={item.text} />
+        </div>
+      ) : null}
+    </article>
+  );
 }
 
 /** An extension message, drawn like terminal pi: its customType labels the markdown. */

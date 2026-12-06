@@ -2432,6 +2432,9 @@ function transcriptText(message: TranscriptMessage): string {
     // A pin is extension state above the composer, not something the thread said.
     case "pin":
       return "";
+    // Reasoning is what a thread was thinking, not what it reported; evidence carries the report.
+    case "thinking":
+      return "";
     default: {
       const unhandled: never = message;
       void unhandled;

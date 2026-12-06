@@ -462,6 +462,7 @@ export function SecondarySurfaces({
           themeMode={snapshot.themeMode}
           themePresetId={snapshot.themePresetId}
           enableTransparency={snapshot.enableTransparency}
+          showThinking={snapshot.showThinking}
           onLoginProvider={handleLoginProvider}
           onSelectSection={onSelectSettingsSection}
           onLogoutProvider={handleLogoutProvider}
@@ -485,6 +486,13 @@ export function SecondarySurfaces({
             void updateSnapshot(setSnapshot, () => api.setEnableTransparency(enabled)).catch(
               (error: unknown) => {
                 console.error("[renderer] setEnableTransparency failed", error);
+              },
+            );
+          }}
+          onSetShowThinking={(enabled) => {
+            void updateSnapshot(setSnapshot, () => api.setShowThinking(enabled)).catch(
+              (error: unknown) => {
+                console.error("[renderer] setShowThinking failed", error);
               },
             );
           }}

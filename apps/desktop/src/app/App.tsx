@@ -18,6 +18,7 @@ import { useDesktopCommands } from "./use-desktop-commands";
 import { useRunningLabel } from "../features/conversation/hooks/use-running-label";
 import { useTimelineViewport } from "../features/conversation/hooks/use-timeline-viewport";
 import { buildDisplayTimelineItems } from "../features/conversation/timeline-turns";
+import { withoutThinking } from "../features/conversation/timeline-thinking";
 import { useTurnChanges } from "../features/conversation/hooks/use-turn-changes";
 import { restoreTopmostDialogFocus } from "../ui/dialog-focus";
 import { ComposerPanel } from "../features/conversation/composer-panel";
@@ -260,7 +261,7 @@ export default function App() {
     selectedTranscript.sessionId === selectedSession.id
       ? selectedTranscript
       : null;
-  const activeTranscript = selectedTranscriptForSession?.transcript ?? [];
+  const activeTranscript = withoutThinking(selectedTranscriptForSession?.transcript, snapshot);
   const pins = usePinnedCards(selectedSessionKey, activeTranscript);
   const scheduledOrigins = useMemo(() => {
     if (!snapshot || !selectedWorkspace || !selectedSession) {

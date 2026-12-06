@@ -32,6 +32,9 @@ export function estimateRowHeight(item: DisplayTimelineItem, width: number): num
     }
     case "tool":
       return 52;
+    // Collapsed, like a tool row; the opened body is measured, and the streaming text grows it.
+    case "thinking":
+      return 40;
     case "summary":
       return item.presentation === "divider" ? 44 : 38;
     case "activity":
@@ -76,6 +79,8 @@ export function sameRowContent(a: DisplayTimelineItem, b: DisplayTimelineItem): 
       return b.kind === a.kind && a.label === b.label && a.detail === b.detail;
     case "custom":
       return b.kind === a.kind && a.customType === b.customType && a.text === b.text;
+    case "thinking":
+      return b.kind === a.kind && a.text === b.text;
     case "card":
       return b.kind === a.kind && sameCard(a.card, b.card);
     // A captured turn's marker and file list never change once drawn.

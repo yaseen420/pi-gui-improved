@@ -4,6 +4,7 @@ import type {
   SessionTranscriptMessage,
   SessionTranscriptPin,
   SessionTranscriptRole,
+  SessionTranscriptThinking,
 } from "@pi-gui/session-driver";
 import type { TurnChangeSummary } from "./review";
 
@@ -45,8 +46,15 @@ export interface TimelineSummary {
   readonly presentation: TimelineSummaryPresentation;
 }
 
+/**
+ * A model reasoning block. The desktop adds no fields of its own, so the driver's row is drawn
+ * as-is; the name keeps the timeline's own vocabulary for it.
+ */
+export type TimelineThinking = SessionTranscriptThinking;
+
 export type TranscriptMessage =
   | SessionTranscriptMessage
+  | TimelineThinking
   | SessionTranscriptCustomMessage
   | SessionTranscriptCard
   | SessionTranscriptPin

@@ -426,12 +426,29 @@ function transcriptFromSources(
       continue;
     }
 
+    const messageId = typeof message.id === "string" ? message.id : `${role}-${index}`;
+
+    // pi draws reasoning above the reply it belongs to, so the row lands before this message's
+    // text and tool calls. One message coalesces to one row, as the live stream does.
+    if (role === "assistant") {
+      const thinking = messageThinking(message);
+      if (thinking) {
+        transcript.push({
+          kind: "thinking",
+          id: `${messageId}:thinking`,
+          ...(typeof message.id === "string" ? { sourceMessageId: message.id } : {}),
+          text: thinking,
+          createdAt,
+        });
+      }
+    }
+
     const text = messageText(message);
     const attachments = messageAttachments(message);
     if (text || attachments.length > 0) {
       transcript.push({
         kind: "message",
-        id: typeof message.id === "string" ? message.id : `${role}-${index}`,
+        id: messageId,
         ...(typeof message.id === "string" ? { sourceMessageId: message.id } : {}),
         role,
         text,
@@ -755,6 +772,27 @@ export function messageText(message: Record<string, unknown>): string {
   }
 
   return "";
+}
+
+/**
+ * The message's reasoning as one markdown block: every non-empty `thinking` part in order,
+ * separated by a blank line. Redacted thinking carries no text, so it contributes nothing.
+ */
+export function messageThinking(message: Record<string, unknown>): string {
+  const { content } = message;
+  if (!Array.isArray(content)) {
+    return "";
+  }
+
+  return content
+    .map((part) =>
+      isRecord(part) && part.type === "thinking" && typeof part.thinking === "string"
+        ? part.thinking.trim()
+        : "",
+    )
+    .filter((thinking) => thinking.length > 0)
+    .join("\n\n")
+    .trim();
 }
 
 function messageAttachments(message: Record<string, unknown>) {

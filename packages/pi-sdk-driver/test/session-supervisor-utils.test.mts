@@ -6,6 +6,7 @@ import {
   lastRunOutcome,
   sessionRunOutcome,
   messageText,
+  messageThinking,
   persistedToolOutput,
   shouldPersistSnapshotForAgentEvent,
   transcriptFromMessages,
@@ -203,4 +204,72 @@ await test("a stopped reply reads as stopped only while it is still the newest r
   // A newer reply, from this app or pi run elsewhere, or another branch, decides on its own.
   branch.push({ type: "message", id: "a2", message: reply });
   assert.equal(sessionRunOutcome({ session, stoppedReplyId: "a1" }), "completed");
+});
+
+await test("transcriptFromMessages puts one thinking row above the reply and tools it produced", () => {
+  const createdAt = Date.parse("2026-10-01T00:00:01.000Z");
+  const transcript = transcriptFromMessages([
+    { role: "user", id: "u1", content: "Ask", timestamp: createdAt - 1000 },
+    {
+      role: "assistant",
+      id: "a1",
+      content: [
+        { type: "thinking", thinking: " First thought. " },
+        { type: "text", text: "Answer" },
+        { type: "thinking", thinking: "Second thought." },
+        { type: "thinking", thinking: "   " },
+        // A redacted block carries only its signature, so it adds no text.
+        { type: "thinking", thinking: "", redacted: true, thinkingSignature: "sig" },
+        { type: "toolCall", id: "call-1", name: "bash", arguments: { command: "pnpm test" } },
+      ],
+      timestamp: createdAt,
+    },
+  ]);
+
+  assert.deepEqual(
+    transcript.map((item) => item.kind),
+    ["message", "thinking", "message", "tool"],
+  );
+  assert.deepEqual(transcript[1], {
+    kind: "thinking",
+    id: "a1:thinking",
+    sourceMessageId: "a1",
+    text: "First thought.\n\nSecond thought.",
+    createdAt: "2026-10-01T00:00:01.000Z",
+  });
+});
+
+await test("transcriptFromMessages adds no thinking row for a reply without reasoning", () => {
+  const transcript = transcriptFromMessages([
+    {
+      role: "assistant",
+      id: "a1",
+      content: [
+        { type: "thinking", thinking: "   " },
+        { type: "text", text: "Answer" },
+        { type: "toolCall", id: "call-1", name: "read", arguments: { path: "a.ts" } },
+      ],
+      timestamp: Date.parse("2026-10-01T00:00:01.000Z"),
+    },
+  ]);
+
+  assert.deepEqual(
+    transcript.map((item) => item.kind),
+    ["message", "tool"],
+  );
+});
+
+await test("messageThinking coalesces a message's reasoning parts in order", () => {
+  assert.equal(
+    messageThinking({
+      role: "assistant",
+      content: [
+        { type: "text", text: "ignored" },
+        { type: "thinking", thinking: "one" },
+        { type: "thinking", thinking: "two" },
+      ],
+    }),
+    "one\n\ntwo",
+  );
+  assert.equal(messageThinking({ role: "assistant", content: "plain string" }), "");
 });

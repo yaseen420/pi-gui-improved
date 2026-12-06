@@ -31,6 +31,20 @@ export interface SessionTranscriptMessage {
   readonly sourceMessageId?: string;
 }
 
+/**
+ * One assistant message's reasoning, coalesced from its `thinking` parts into a single row that
+ * sits where pi puts it: above that message's reply and its tool calls.
+ */
+export interface SessionTranscriptThinking {
+  readonly kind: "thinking";
+  /** `<message id>:thinking`, so a live row and the reopened row are the same item. */
+  readonly id: string;
+  readonly createdAt: string;
+  readonly text: string;
+  /** Authoritative persisted entry identity; a live display row can retain its own id. */
+  readonly sourceMessageId?: string;
+}
+
 export interface SessionTranscriptToolCall {
   readonly kind: "tool";
   readonly id: string;
@@ -118,6 +132,7 @@ export interface SessionTranscriptPin {
 
 export type SessionTranscriptItem =
   | SessionTranscriptMessage
+  | SessionTranscriptThinking
   | SessionTranscriptToolCall
   | SessionTranscriptCustomMessage
   | SessionTranscriptCard

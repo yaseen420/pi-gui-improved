@@ -2823,6 +2823,20 @@ export class SessionSupervisor {
             record,
           );
         }
+        if (
+          event.message.role === "assistant" &&
+          event.assistantMessageEvent.type === "thinking_delta"
+        ) {
+          return toDriverEvents(
+            {
+              type: "assistantThinkingDelta" as const,
+              sessionRef: record.ref,
+              timestamp,
+              text: event.assistantMessageEvent.delta ?? "",
+            },
+            record,
+          );
+        }
         return [sessionUpdatedEvent(record)];
       case "tool_execution_start":
         record.status = "running";
@@ -3656,6 +3670,26 @@ function previewForTreeMessage(
     );
     if (preview) {
       return preview;
+    }
+    // A reply that carries only reasoning still says what the model was working on.
+    const thinking = truncate(
+      content
+        .flatMap((part: unknown) =>
+          typeof part === "object" &&
+          part !== null &&
+          "type" in part &&
+          part.type === "thinking" &&
+          "thinking" in part &&
+          typeof part.thinking === "string"
+            ? [part.thinking]
+            : [],
+        )
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+    if (thinking) {
+      return thinking;
     }
   }
   if (message.role === "bashExecution" && typeof message.command === "string") {

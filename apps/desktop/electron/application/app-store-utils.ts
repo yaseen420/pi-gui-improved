@@ -552,6 +552,15 @@ function normalizeComposerAttachment(value: Record<string, unknown>): ComposerAt
   return null;
 }
 
+export function makeThinkingItem(text: string): TranscriptMessage {
+  return {
+    kind: "thinking",
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    text,
+  };
+}
+
 export function makeActivityItem(
   label: string,
   options: Pick<

@@ -12,6 +12,7 @@ import {
   formatElapsedDuration,
   makeActivityItem,
   makeSummaryItem,
+  makeThinkingItem,
   makeToolItem,
   makeTranscriptMessage,
   makeTranscriptMessageWithAttachments,
@@ -39,6 +40,8 @@ interface TimelineRuntimeState {
   readonly runningSinceBySession: Map<string, string>;
   readonly activeAssistantMessageBySession: Map<string, string>;
   readonly pendingAssistantMessageBySession: Map<string, string>;
+  /** The session's in-flight reasoning row, so one turn's deltas coalesce into one row. */
+  readonly activeThinkingBySession: Map<string, string>;
   /** Labels of the tools the session's folder extensions registered. */
   readonly extensionToolLabels: (sessionRef: SessionRef) => ExtensionToolLabels;
 }
@@ -159,12 +162,52 @@ export function clearActiveAssistantMessage(
   activeAssistantMessageBySession.delete(sessionKey(sessionRef));
 }
 
+/**
+ * Accumulate streamed reasoning into the session's in-flight thinking row, as `appendAssistantDelta`
+ * does for reply text. The row appears on the first non-empty delta, so a turn with no reasoning
+ * never leaves an empty row, and pi's order holds: reasoning lands above the reply it produced.
+ */
+export function appendThinkingDelta(
+  transcriptCache: Map<string, readonly TranscriptMessage[]>,
+  activeThinkingBySession: Map<string, string>,
+  sessionRef: SessionRef,
+  text: string,
+): void {
+  if (!text) {
+    return;
+  }
+
+  const key = sessionKey(sessionRef);
+  const transcript = [...(transcriptCache.get(key) ?? [])];
+  const activeId = activeThinkingBySession.get(key);
+  const index = activeId ? transcript.findIndex((item) => item.id === activeId) : -1;
+  const current = index >= 0 ? transcript[index] : undefined;
+
+  if (current?.kind === "thinking") {
+    transcript[index] = { ...current, text: `${current.text}${text}` };
+  } else {
+    const item = makeThinkingItem(text);
+    transcript.push(item);
+    activeThinkingBySession.set(key, item.id);
+  }
+
+  transcriptCache.set(key, transcript);
+}
+
+/** End the in-flight reasoning row, so the next one starts below whatever came between. */
+export function clearActiveThinkingMessage(
+  activeThinkingBySession: Map<string, string>,
+  sessionRef: SessionRef,
+): void {
+  activeThinkingBySession.delete(sessionKey(sessionRef));
+}
+
 export function applyTimelineEvent(
   transcriptCache: Map<string, readonly TranscriptMessage[]>,
   event: SessionDriverEvent,
   state: TimelineRuntimeState,
 ): void {
-  if (event.type === "assistantDelta") {
+  if (event.type === "assistantDelta" || event.type === "assistantThinkingDelta") {
     return;
   }
 
@@ -179,6 +222,7 @@ export function applyTimelineEvent(
       if (activeId) state.pendingAssistantMessageBySession.set(key, activeId);
       else state.pendingAssistantMessageBySession.delete(key);
       clearActiveAssistantMessage(state.activeAssistantMessageBySession, event.sessionRef);
+      clearActiveThinkingMessage(state.activeThinkingBySession, event.sessionRef);
       return;
     }
     case "assistantMessagePersisted": {
@@ -218,10 +262,12 @@ export function applyTimelineEvent(
     case "queuedMessageStarted":
       state.pendingAssistantMessageBySession.delete(key);
       clearActiveAssistantMessage(state.activeAssistantMessageBySession, event.sessionRef);
+      clearActiveThinkingMessage(state.activeThinkingBySession, event.sessionRef);
       appendQueuedUserMessage(transcriptCache, event.sessionRef, event.message);
       return;
     case "toolStarted": {
       clearActiveAssistantMessage(state.activeAssistantMessageBySession, event.sessionRef);
+      clearActiveThinkingMessage(state.activeThinkingBySession, event.sessionRef);
       const metrics = currentMetrics ?? {
         startedAt: event.timestamp,
         toolCount: 0,
@@ -345,6 +391,7 @@ export function applyTimelineEvent(
       // Otherwise it lands between assistant messages like a tool row: the reply above keeps
       // its row and later text starts a new one below.
       clearActiveAssistantMessage(state.activeAssistantMessageBySession, event.sessionRef);
+      clearActiveThinkingMessage(state.activeThinkingBySession, event.sessionRef);
       transcript.push(event.item);
       break;
     }
@@ -424,6 +471,7 @@ function upsertToolRow(
 
 function clearRunState(key: string, sessionRef: SessionRef, state: TimelineRuntimeState): void {
   clearActiveAssistantMessage(state.activeAssistantMessageBySession, sessionRef);
+  clearActiveThinkingMessage(state.activeThinkingBySession, sessionRef);
   state.pendingAssistantMessageBySession.delete(key);
   state.runningSinceBySession.delete(key);
   state.runMetricsBySession.delete(key);

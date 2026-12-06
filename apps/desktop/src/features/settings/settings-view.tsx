@@ -41,6 +41,7 @@ interface SettingsViewProps {
   readonly themeMode: "system" | "light" | "dark";
   readonly themePresetId: ThemePresetId;
   readonly enableTransparency: boolean;
+  readonly showThinking: boolean;
   readonly onSetModelSettingsScopeMode: (mode: ModelSettingsScopeMode) => void;
   readonly onSetDefaultModel: (provider: string, modelId: string) => void;
   readonly onSetThinkingLevel: (
@@ -61,6 +62,7 @@ interface SettingsViewProps {
   readonly onSetThemeMode: (mode: "system" | "light" | "dark") => void;
   readonly onSetThemePresetId: (presetId: ThemePresetId) => void;
   readonly onSetEnableTransparency: (enabled: boolean) => void;
+  readonly onSetShowThinking: (enabled: boolean) => void;
   readonly mcpActions: McpSettingsActions;
 }
 
@@ -79,6 +81,7 @@ export function SettingsView({
   themeMode,
   themePresetId,
   enableTransparency,
+  showThinking,
   onSetModelSettingsScopeMode,
   onSetDefaultModel,
   onSetThinkingLevel,
@@ -97,6 +100,7 @@ export function SettingsView({
   onSetThemeMode,
   onSetThemePresetId,
   onSetEnableTransparency,
+  onSetShowThinking,
   mcpActions,
 }: SettingsViewProps) {
   const { t } = useTranslation();
@@ -149,6 +153,8 @@ export function SettingsView({
               onSetThemePresetId={onSetThemePresetId}
               enableTransparency={enableTransparency}
               onSetEnableTransparency={onSetEnableTransparency}
+              showThinking={showThinking}
+              onSetShowThinking={onSetShowThinking}
             />
           ) : null}
 
